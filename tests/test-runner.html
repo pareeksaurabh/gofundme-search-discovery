@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QE Test Suite — GoFundMe Search & Discovery</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #e2e8f0; padding: 24px; }
+    h1 { font-size: 24px; margin-bottom: 4px; color: #f8fafc; }
+    .subtitle { color: #94a3b8; font-size: 14px; margin-bottom: 24px; }
+    .summary { display: flex; gap: 16px; margin-bottom: 24px; }
+    .summary-card { padding: 16px 24px; border-radius: 8px; font-size: 14px; }
+    .summary-card .count { font-size: 32px; font-weight: 700; display: block; }
+    .summary-total { background: #1e293b; }
+    .summary-pass { background: #064e3b; }
+    .summary-pass .count { color: #34d399; }
+    .summary-fail { background: #7f1d1d; }
+    .summary-fail .count { color: #f87171; }
+    .summary-time { background: #1e293b; }
+    .summary-time .count { color: #38bdf8; }
+    .results { margin-top: 16px; }
+    .test-result { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #1e293b; font-size: 13px; }
+    .test-result:hover { background: #1e293b; }
+    .test-id { font-family: monospace; color: #94a3b8; min-width: 100px; }
+    .test-desc { flex: 1; }
+    .test-status { font-weight: 600; min-width: 50px; text-align: right; }
+    .test-status.pass { color: #34d399; }
+    .test-status.fail { color: #f87171; }
+    .test-error { color: #f87171; font-size: 12px; margin-left: 112px; padding: 4px 0 8px; font-family: monospace; }
+    .running { text-align: center; padding: 48px; color: #94a3b8; font-size: 18px; }
+    .running .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid #475569; border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 12px; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .btn-rerun { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 14px; cursor: pointer; margin-top: 16px; }
+    .btn-rerun:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <h1>QE Test Suite</h1>
+  <p class="subtitle">GoFundMe Search & Discovery — Automated Tests (maps to QE-TEST-PLAN.md)</p>
+
+  <div class="summary" id="summary" style="display:none">
+    <div class="summary-card summary-total"><span class="count" id="total-count">0</span> Total</div>
+    <div class="summary-card summary-pass"><span class="count" id="pass-count">0</span> Passed</div>
+    <div class="summary-card summary-fail"><span class="count" id="fail-count">0</span> Failed</div>
+    <div class="summary-card summary-time"><span class="count" id="time-taken">0</span> ms</div>
+  </div>
+
+  <div id="running" class="running"><span class="spinner"></span>Running tests...</div>
+  <div id="results" class="results"></div>
+  <button class="btn-rerun" id="rerun" style="display:none" onclick="location.reload()">Re-run Tests</button>
+
+  <script src="../src/js/mock-data.js"></script>
+  <script src="../src/js/search-engine.js"></script>
+  <script src="search-engine.test.js"></script>
+  <script>
+    (async () => {
+      const engine = new SearchEngine(MOCK_CAMPAIGNS);
+      const runner = new TestRunner();
+      defineTests(runner, engine);
+
+      const start = performance.now();
+      const results = await runner.runAll();
+      const elapsed = Math.round(performance.now() - start);
+
+      // Render results
+      document.getElementById('running').style.display = 'none';
+      document.getElementById('summary').style.display = 'flex';
+      document.getElementById('total-count').textContent = results.length;
+      document.getElementById('pass-count').textContent = runner.passed;
+      document.getElementById('fail-count').textContent = runner.failed;
+      document.getElementById('time-taken').textContent = elapsed;
+      document.getElementById('rerun').style.display = 'inline-block';
+
+      const container = document.getElementById('results');
+      results.forEach(r => {
+        let html = `<div class="test-result">
+          <span class="test-id">${r.id}</span>
+          <span class="test-desc">${r.description}</span>
+          <span class="test-status ${r.status.toLowerCase()}">${r.status}</span>
+        </div>`;
+        if (r.error) {
+          html += `<div class="test-error">${r.error}</div>`;
+        }
+        container.innerHTML += html;
+      });
+    })();
+  </script>
+</body>
+</html>
